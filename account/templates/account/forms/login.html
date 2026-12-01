@@ -2,7 +2,6 @@
 {% load i18n %}
 
 {% block content %}
-<script src="https://accounts.google.com/gsi/client" async></script>
 <div class="col-12" style="padding-top: 8vh;">
     <div class="mx-auto col-12" style="max-width: 768px;">
         <div class="card p-1 p-md-4">
@@ -43,21 +42,21 @@
                             {% endif %}
 
                             {% if AUTH_GOOGLE_OAUTH_CLIENT_ID %}
+                            <script src="https://accounts.google.com/gsi/client?hl={{ LANGUAGE_CODE }}" async></script>
                             <div id="g_id_onload"
                                 data-client_id="{{ AUTH_GOOGLE_OAUTH_CLIENT_ID }}"
-                                data-context="signin"
-                                data-ux_mode="popup"
-                                data-login_uri="{% url 'account:auth-google' %}"
+                                data-login_uri="{{ APP_HOST }}{% url 'account:auth-google' %}"
+                                data-color_scheme="auto"
+                                data-ux_mode="redirect"
                                 data-auto_select="false"
-                                data-itp_support="false">
+                                data-itp_support="true">
                             </div>
 
-                            <div class="g_id_signin"
+                            <div class="g_id_signin" data-locale="{{ LANGUAGE_CODE }}"
                                 data-type="standard"
-                                data-shape="rectangular"
-                                data-theme="outline"
-                                data-text="signin_with"
                                 data-size="large"
+                                data-theme="outline"
+                                data-shape="rectangular"
                                 data-logo_alignment="left">
                             </div>
                             {% endif %}
