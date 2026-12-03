@@ -17,14 +17,14 @@ from google.auth.transport import requests
 from django.contrib.auth.models import User
 
 from django.conf import settings
-from teacore.extras import async_send_mail, hx_redirect
+from teacore.extras import async_send_mail
 from .forms import CreateForm, LoginForm, RecoveryForm, UserTaskRequestForm
 from .models import UserTaskToken
 
 @login_required(login_url='account:login')
 def index(request):
     if settings.USER_DEFAULT_HOME is not None:
-        return hx_redirect(settings.USER_DEFAULT_HOME)
+        return redirect(reverse(settings.USER_DEFAULT_HOME))
         
     return render(request, "account/index.html")
 
@@ -40,14 +40,14 @@ def login(request):
             user = auth.authenticate(username=username, password=password)
             auth.login(request, user)
             
-            redirect = request.POST.get("next", None)
+            next_url = request.POST.get("next", None)
             try:
-                if redirect is not None:
-                    return hx_redirect(redirect)
+                if next_url is not None:
+                    return redirect(next_url)
             except Exception:
                 pass
             
-            return hx_redirect(settings.AUTH_DEFAULT_REDIRECT)
+            return redirect(reverse(settings.AUTH_DEFAULT_REDIRECT))
     else:   
         username = request.GET.get("username", None)
         if username is not None:
@@ -59,7 +59,6 @@ def login(request):
 
 @csrf_exempt
 def auth_google(request):
-
     """
     Google calls this URL after the user has signed in with their Google account.
     """
@@ -73,24 +72,25 @@ def auth_google(request):
         return HttpResponse(status=403)
  
     email = user_data['email']
+    username = user_data['sub']
     given_name = user_data.get('given_name', '')
     family_name = user_data.get('family_name', '')
     
-    user = User.objects.filter(username=email).first()
+    user = User.objects.filter(username=f"google-{username}").first()
 
     if not user:
         allowed_chars = string.ascii_letters + string.digits
         password = ''.join(secrets.choice(allowed_chars) for _ in range(16))
-        user = User.objects.create_user(username=email, email=email, password=password, first_name=given_name, last_name=family_name)
+        user = User.objects.create_user(username=f"google-{username}", email=email, password=password, first_name=given_name, last_name=family_name)
         user.save()
 
-    if user.first_name == "": user.first_name = given_name
-    if user.last_name == "": user.last_name = family_name
+    user.first_name = given_name
+    user.last_name = family_name
     user.save()
 
     auth.login(request, user)
     
-    return hx_redirect(settings.AUTH_DEFAULT_REDIRECT)
+    return redirect(reverse(settings.AUTH_DEFAULT_REDIRECT))
 
 """
 Register
@@ -112,7 +112,7 @@ def register(request):
                 user = auth.authenticate(username=username, password=password)
                 auth.login(request, user)
 
-                return hx_redirect(settings.AUTH_DEFAULT_REDIRECT)
+                return redirect(reverse(settings.AUTH_DEFAULT_REDIRECT))
             
             recovery_task_token = UserTaskToken.new_recovery_token(username=username)
             recovery_send_mail(recovery_task_token)
@@ -154,7 +154,7 @@ def recovery_validate(request, username, token):
 
     if user_task_token is None or user_task_token.state != "ACTIVE":
         messages.error(request, _("Token de recuperación inválido, solicite uno nuevamente"))
-        return hx_redirect(reverse("account:recovery"))
+        return redirect(reverse("account:recovery"))
 
     if request.method == 'POST':
         form = RecoveryForm(request.POST, user_task_token=user_task_token)
@@ -168,14 +168,14 @@ def recovery_validate(request, username, token):
             user = auth.authenticate(username=username, password=password_new)
             auth.login(request, user)
             
-            redirect = request.POST.get("next", None)
+            next_url = request.POST.get("next", None)
             try:
-                if redirect is not None:
-                    return hx_redirect(redirect)
+                if next_url is not None:
+                    return redirect(next_url)
             except Exception:
                 pass
             
-            return hx_redirect(settings.AUTH_DEFAULT_REDIRECT)
+            return redirect(settings.AUTH_DEFAULT_REDIRECT)
     else:   
         form = RecoveryForm()
 
@@ -188,7 +188,7 @@ def logout(request):
     auth.logout(request)
     messages.info(request, _("Sesión cerrada"))
 
-    return hx_redirect("/")
+    return redirect("/")
 
 """
 Apoyo
@@ -196,8 +196,8 @@ Apoyo
 def recovery_send_mail(task_token:UserTaskToken):
     message = render_to_string("account/mails/recovery.html", {
         'username': task_token.user.email,
-        'url': settings.APP_HOST + reverse("account:recovery", args=[
-            task_token.user.username, task_token.token])
+        'url': f"{settings.APP_HOST}{reverse('account:recovery', args=[
+            task_token.user.username, task_token.token])}"
     }, request=HttpRequest())
 
     async_send_mail(

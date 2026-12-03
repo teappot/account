@@ -12,7 +12,7 @@ from django.conf import settings
 from django.template import engines
 from django.contrib.auth.models import AbstractUser
 
-class TeaAccountAbstract(TeaModelAbstract):
+class TeaAccount(TeaModelAbstract):
 
     IMAGEPATH = "account"
     VIEWNAME = "account:user"
@@ -96,13 +96,6 @@ class TeaAccountAbstract(TeaModelAbstract):
         
         return users
     
-    def save(self, *args, **kwargs):
-        #self.slug = slugify("-".join([self.user.first_name, self.user.last_name])).lower()
-        #if not self.slug:
-        #    self.slug = self.uuid
-        
-        super().save(*args, **kwargs)
-    
     def delete(self, soft=True, *args, **kwargs):
         previous = type(self).objects.get(pk=self.pk)
         filepath = os.path.join(settings.MEDIA_ROOT, previous.image.name)
@@ -112,7 +105,9 @@ class TeaAccountAbstract(TeaModelAbstract):
         return super().delete(*args, **kwargs)
     
     class Meta:
-        abstract = True
+        abstract = False
+        verbose_name = "Account"
+        verbose_name_plural = "Accounts"
 
     def __str__(self):
         return self.user.username
