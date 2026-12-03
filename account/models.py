@@ -15,7 +15,7 @@ from django.contrib.auth.models import AbstractUser
 class TeaAccount(TeaModelAbstract):
 
     IMAGEPATH = "account"
-    VIEWNAME = "account:user"
+    VIEWNAME = "account:profile"
     PAGE = 1
 
     user = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True)
